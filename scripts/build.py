@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """健保藥品給付規定：解析官方檔案 -> 條文 JSON、生效日變動、版本差異。僅用標準函式庫 + LibreOffice。
 
-輸入  source/index.json + source/NN.odt（自動更新程式），或 inbox/ 內手動上傳的 .odt/.doc/.docx
+輸入  inbox/ 內手動上傳的 .odt/.doc/.docx；source/index.json 是每日查核的更新日與連結（不含檔案）
 輸出  site/data/*.json；轉出的純文字存 data/text/NN.txt（也方便在 GitHub 直接看 diff）
 """
 import datetime as dt, difflib, hashlib, json, re, shutil, subprocess, sys, tempfile, unicodedata
@@ -206,30 +206,20 @@ def main():
     now = dt.datetime.now(TPE)
     index = load(SRC / "index.json", {"files": []})
     state = load(ROOT / "data/state.json", {"hash": {}, "updated": {}, "links": {}, "imported": {}})
-    todo, errors = {}, []
+    errors, notes = [], []
     listed = {f["chapter"]: f for f in index["files"]}
-    for f in index["files"]:
-        p = SRC / f["file"]
-        if p.exists(): todo[f["chapter"]] = p
-        state["updated"][str(f["chapter"])] = f.get("updated", "")
-        state["links"][str(f["chapter"])] = f.get("url", "")
-    jobs = [(p, ch) for ch, p in sorted(todo.items())]
-    manual = sorted(p for p in INBOX.glob("*") if p.suffix.lower() in (".odt", ".doc", ".docx"))
-    jobs += [(p, None) for p in manual]                       # 手動上傳的較新，放後面覆蓋
+    jobs = sorted(p for p in INBOX.glob("*") if p.suffix.lower() in (".odt", ".doc", ".docx"))
 
     if "--need" in sys.argv:                                  # 給 workflow 判斷要不要安裝 LibreOffice
-        print("yes" if manual or any(state["hash"].get(str(c)) != hashlib.sha256(p.read_bytes()).hexdigest() for p, c in jobs) else "no")
+        print("yes" if jobs else "no")
         return
 
     history, chapters, fresh = load(OUT / "history.json", []), {}, []
-    for p, ch in jobs:
+    for p in jobs:
         h = hashlib.sha256(p.read_bytes()).hexdigest()
-        if ch is not None and state["hash"].get(str(ch)) == h: continue
         try:
             text = to_text(p)
-            got = which_chapter(text)
-            if ch is not None and got != ch: raise ValueError(f"內容像第 {got} 節，不是第 {ch} 節")
-            ch = got
+            ch = which_chapter(text)
             new = parse(text, ch)
             tp = TEXT / f"{ch:02d}.txt"
             old = parse(tp.read_text("utf-8"), ch) if tp.exists() else None
@@ -237,11 +227,14 @@ def main():
             if old and len(new["rules"]) < len(old["rules"]) * .6: raise ValueError("條文數驟減，疑似檔案不完整，保留舊版")
         except Exception as e:
             errors.append(f"{p.name}：{e}"); print("ERROR", errors[-1]); continue
+        if state["hash"].get(str(ch)) == h: notes.append(f"{'第 %d 節' % ch if ch else '通則'}上傳的檔案和上次完全相同，請確認下載到的是新版")
+        state["updated"][str(ch)] = listed.get(ch, {}).get("updated", "")      # 視為健保署目前公布的版本
+        state["links"][str(ch)] = listed.get(ch, {}).get("url", "")
         if old: fresh += version_diff(ch, old, new, now.strftime("%Y-%m-%d"), state["updated"].get(str(ch), ""))
         tp.parent.mkdir(parents=True, exist_ok=True); tp.write_text(text + "\n", "utf-8")
         state["hash"][str(ch)] = h
         state["imported"][str(ch)] = now.isoformat(timespec="minutes")
-        if p.parent == INBOX: p.unlink()
+        p.unlink()
         print(f"第 {ch} 節：{len(new['rules'])} 條")
 
     since = "%03d/01/01" % (now.year - 1911 - 2)              # 近兩年多的生效日
@@ -254,13 +247,16 @@ def main():
         save(OUT / f"ch{ch:02d}.json", parsed)
         meta.append({"ch": ch, "name": NAMES[ch], "rules": len(parsed["rules"]), "updated": state["updated"].get(str(ch), ""),
                      "url": state["links"].get(str(ch), ""), "imported": state["imported"].get(str(ch), "")})
+    pending = [{"ch": c, "name": NAMES[c], "updated": f["updated"], "url": f["url"], "have": state["updated"].get(str(c), ""),
+                "isNew": str(c) not in state["imported"]} for c, f in sorted(listed.items())
+               if str(c) not in state["imported"] or (state["updated"].get(str(c), ""), state["links"].get(str(c), "")) != (f["updated"], f["url"])]
     changes.sort(key=lambda c: (c["ch"], [int(x) for x in c["id"].split(".")]))
     changes.sort(key=lambda c: c["date"], reverse=True)
     history = (fresh + history)[:1500]
     save(OUT / "changes.json", changes); save(OUT / "history.json", history)
     times = [t for t in [index.get("checkedAt", "")] + list(state["imported"].values()) if t]
     save(OUT / "meta.json", {"page": PAGE, "checkedAt": index.get("checkedAt", ""), "builtAt": now.isoformat(timespec="minutes"),
-                             "dataAt": max(times, default=""), "specialties": ORDER, "chapters": meta, "errors": errors})
+                             "dataAt": max(times, default=""), "specialties": ORDER, "chapters": meta, "pending": pending, "errors": errors, "notes": notes})
     save(ROOT / "data/state.json", state)
     print(f"{len(meta)} 章、{len(changes)} 筆生效日變動、本次版本差異 {len(fresh)} 筆、錯誤 {len(errors)}")
 

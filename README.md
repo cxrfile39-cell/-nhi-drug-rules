@@ -6,27 +6,23 @@
 - **章節全文**：通則與第一至十五節，可跨章搜尋。
 - **版本差異**：健保署改檔後，新舊條文逐字對照（從第一次匯入起累積）。
 
-## 為什麼要由自己的電腦抓檔
+## 怎麼更新
 
-健保署網站會對 GitHub 的主機要求人機驗證（403），所以 GitHub 不能直接抓。改由你的電腦每天下載，推上來後 GitHub 自動解析、部署。程式若遇到人機驗證會停止，不會繞過。
+1. 網站上方會列出健保署有更新的章節，按「下載 ODT」。
+2. 按「上傳到 GitHub」（[`inbox`](inbox) 資料夾），把檔案拖進去後按 **Commit changes**。檔名不拘，程式由內容辨識章節。
+3. GitHub 自動解析、比對新舊版本並部署，約 3 到 5 分鐘。
 
-## 設定每日更新（Windows，只需一次）
+你的電腦不需要安裝任何程式。
 
-1. 安裝 [Git for Windows](https://git-scm.com/download/win)。
-2. 下載 [`setup.bat`](setup.bat)（點開後按右上角下載圖示）並執行。第一次推送會跳出 GitHub 登入視窗。
-3. 之後每天 09:10 自動查詢；電腦當時沒開，開機後補跑。紀錄在 `使用者資料夾\nhi-drug-rules\update.log`。
+## 更新提醒怎麼來
 
-停用：在「工作排程器」刪除 `NHI-drug-rules`。
-
-## 手動更新（任何電腦）
-
-從[健保署頁面](https://www.nhi.gov.tw/ch/cp-7593-ad2a9-3397-1.html)下載有更新的章節（odt、doc、docx 都可以），拖進 [`inbox`](inbox) 資料夾後 Commit。檔名不拘，程式由內容辨識章節。
+Claude 的每日排程讀取[健保署頁面](https://www.nhi.gov.tw/ch/cp-7593-ad2a9-3397-1.html)，用 `scripts/check.py` 把各章更新日和連結記到 `source/index.json`，不下載檔案。健保署網站會對 GitHub 的主機要求人機驗證，所以不由 GitHub Actions 查詢。超過兩天沒有查核成功，網站會顯示警告。
 
 ## 檔案
 
 | 路徑 | 用途 |
 | --- | --- |
-| `scripts/update.ps1` | 每日下載並推送 |
+| `scripts/check.py` | 記錄健保署各章的更新日與連結 |
 | `scripts/build.py` | 解析條文、整理變動、比對版本 |
 | `scripts/specialties.py` | 分科規則，可自行增修 |
 | `data/text/` | 各章純文字 |
