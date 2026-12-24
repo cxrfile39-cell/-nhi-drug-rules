@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>健保藥品給付規定 每日追蹤</title>
+<meta name="description" content="健保署藥品給付規定（分章節）全文查詢、分科變動總結與版本差異。">
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--ink:#17231f;--mute:#5a6b65;--line:#d5dedа;--line:#d5deda;--brand:#0b5d4e;--soft:#e2efeb;--new:#0b6b3a;--newbg:#dff3e6;--mod:#8a4b00;--modbg:#fdeed6;--del:#a3222b;--delbg:#fbe3e4}
+@media(prefers-color-scheme:dark){:root{--bg:#101715;--card:#18211e;--ink:#e6eeeb;--mute:#9cafa8;--line:#2c3a35;--brand:#6fcdb6;--soft:#1f322c;--new:#8be0ab;--newbg:#173524;--mod:#f3c27d;--modbg:#3a2a12;--del:#f6a3a8;--delbg:#411c1f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+.w{max-width:1120px;margin:0 auto;padding:0 18px}
+header{padding:26px 0 0}
+h1{font-size:clamp(1.4rem,4vw,1.9rem);line-height:1.3;margin:0}
+.st{color:var(--mute);font-size:.9rem;margin:6px 0 0}
+.warn{background:var(--modbg);color:var(--mod);border-radius:8px;padding:10px 14px;margin:14px 0 0;font-size:.93rem}
+nav{position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line);margin-top:16px}
+nav .w{display:flex;gap:4px;overflow-x:auto}
+nav button{border:0;background:none;color:var(--mute);font:inherit;padding:11px 14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--brand);border-color:var(--brand);font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+main.w{padding-top:18px;padding-bottom:60px;min-height:60vh}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;align-items:center}
+input,select,.btn{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:42px}
+input{flex:1 1 240px;min-width:0}.btn{cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chip{font:inherit;font-size:.92rem;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 11px;cursor:pointer}
+.chip b{color:var(--mute);font-weight:500;margin-left:4px;font-variant-numeric:tabular-nums}
+.chip[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--bg)}.chip[aria-pressed=true] b{color:inherit}
+.chip:disabled{opacity:.45;cursor:default}
+h2{font-size:1.2rem;margin:26px 0 4px}h2+.st{margin:0 0 10px}
+.it{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px 16px;margin:0 0 10px;overflow-wrap:anywhere}
+.hd{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.hd a{color:var(--ink);font-weight:700;text-decoration-color:var(--line);text-underline-offset:4px}
+.no{color:var(--mute);font-variant-numeric:tabular-nums}
+.k{font-size:.82rem;border-radius:5px;padding:1px 7px;font-weight:700}
+.k新增{background:var(--newbg);color:var(--new)}.k修訂{background:var(--modbg);color:var(--mod)}.k刪除{background:var(--delbg);color:var(--del)}.kf{background:var(--soft);color:var(--brand)}
+.ex{margin:8px 0 0;font-size:.95rem}.ex p{margin:0 0 4px}.sp{color:var(--mute);font-size:.85rem;margin-top:6px}
+ins{background:var(--newbg);color:var(--new);text-decoration:none}del{background:var(--delbg);color:var(--del)}
+mark{background:var(--modbg);color:var(--mod)}
+summary{cursor:pointer}details.r[open] summary{margin-bottom:8px}
+.r p{margin:0 0 5px}.dt{color:var(--mute);font-size:.85em}
+.empty{color:var(--mute);padding:30px 0}
+.cols{display:grid;grid-template-columns:240px 1fr;gap:22px}.toc{display:flex;flex-direction:column;gap:3px;align-self:start;position:sticky;top:64px}
+.toc button{text-align:left;font:inherit;font-size:.94rem;border:0;background:none;color:var(--ink);padding:6px 10px;border-radius:7px;cursor:pointer}
+.toc button[aria-current=true]{background:var(--soft);color:var(--brand);font-weight:700}.toc small{display:block;color:var(--mute);font-weight:400}
+.cols>*{min-width:0}.tocsel{display:none}
+@media(max-width:760px){.cols{display:block}.toc{display:none}.tocsel{display:block;width:100%;margin-bottom:12px}}
+a{color:var(--brand)}footer{border-top:1px solid var(--line);color:var(--mute);font-size:.88rem;padding:18px 0 40px}
+</style>
+</head>
+<body>
+<header><div class="w"><h1>健保藥品給付規定 每日追蹤</h1><p class="st" id="st">載入中…</p><div id="warn"></div></div></header>
+<nav><div class="w" role="tablist">
+<button role="tab" data-t="spec">分科變動</button><button role="tab" data-t="chap">章節全文</button><button role="tab" data-t="diff">版本差異</button></div></nav>
+<main class="w" id="m"></main>
+<footer><div class="w">條文取自<a id="src" href="https://www.nhi.gov.tw/ch/cp-7593-ad2a9-3397-1.html">衛生福利部中央健康保險署</a>。本站為非官方整理，分科由關鍵字自動歸類，可能漏列或多列；申報與處方請以健保署公告原文為準。</div></footer>
+<script>
+const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CN=['通則','第一節','第二節','第三節','第四節','第五節','第六節','第七節','第八節','第九節','第十節','第十一節','第十二節','第十三節','第十四節','第十五節'];
+let M,C=[],H=[],ch={},S={t:'spec',spec:'',per:'6',kind:'',q:'',c:null,open:''};
+const get=(f,d)=>fetch('data/'+f,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>d);
+const roc=d=>{const x=new Date(d.toLocaleString('en-US',{timeZone:'Asia/Taipei'}));return String(x.getFullYear()-1911).padStart(3,'0')+'/'+String(x.getMonth()+1).padStart(2,'0')+'/'+String(x.getDate()).padStart(2,'0')};
+const today=roc(new Date());
+const back=m=>{const [y,mo]=today.split('/').map(Number);let k=y*12+mo-1-m;return String(Math.floor(k/12)).padStart(3,'0')+'/'+String(k%12+1).padStart(2,'0')+'/01'};
+const sd=d=>d.split('/').map(Number).join('.');
+const hl=(s,q)=>{s=E(s);if(!q)return s;const r=E(q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return s.replace(new RegExp(r,'gi'),x=>'<mark>'+x+'</mark>')};
+const rid=(c,id)=>c===0?'第'+id.split('.')[1]+'點':id;
+const link=x=>`<span class="no">${rid(x.ch,x.id)}</span><a href="#r=${x.id}">${hl(x.title,S.q)}</a>`;
+function hash(){const p=new URLSearchParams(location.hash.slice(1));
+ if(p.get('r')){S.t='chap';S.open=p.get('r');S.c=+S.open.split('.')[0];S.q=''}
+ else{S.t=p.get('t')||'spec';S.spec=p.get('s')||'';if(p.get('c'))S.c=+p.get('c')}
+ draw()}
+function draw(){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.t));
+ if(!M||!M.chapters.length){$('#m').innerHTML='<p class="empty">尚未匯入健保署檔案。請依 GitHub 專案 README 執行 setup.bat，或把 16 個章節檔拖進 inbox 資料夾，幾分鐘後這裡就會出現內容。</p>';return}
+ ({spec,chap,diff}[S.t]||spec)()}
+function spec(){
+ $('#m').innerHTML=`<div class="bar"><input id="q" type="search" placeholder="搜尋藥名、適應症…" value="${E(S.q)}" aria-label="搜尋變動">
+ <select id="per" aria-label="生效期間"><option value="f">尚未生效</option><option value="1">本月起</option><option value="3">近 3 個月</option><option value="6">近 6 個月</option><option value="12">近 12 個月</option><option value="99">近兩年</option></select>
+ <select id="kind" aria-label="變動類型"><option value="">所有類型</option><option>新增</option><option>修訂</option><option>刪除</option></select>
+ <button class="btn" id="cp">複製這份總結</button></div><div class="chips" id="chips"></div><div id="out"></div>`;
+ $('#per').value=S.per;$('#kind').value=S.kind;
+ $('#q').oninput=e=>{S.q=e.target.value.trim();list()};$('#per').onchange=e=>{S.per=e.target.value;list()};$('#kind').onchange=e=>{S.kind=e.target.value;list()};
+ $('#cp').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText(text());b.textContent='已複製'}catch{b.textContent='瀏覽器不允許複製'}setTimeout(()=>b.textContent='複製這份總結',1800)};
+ list()}
+let shown=[];
+function pool(){const q=S.q.toLowerCase(),from=S.per==='f'?null:S.per==='99'?'000':back(S.per==='1'?0:+S.per);
+ return C.filter(x=>(from?x.date>=from:x.date>today)&&(!S.kind||x.kind===S.kind)&&(!q||(x.id+x.title+x.excerpt.join('')).toLowerCase().includes(q)))}
+function cnt(a){return ['新增','修訂','刪除'].map(k=>[k,a.filter(x=>x.kind===k).length]).filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join('、')}
+function list(){const p=pool(),n={};p.forEach(x=>x.spec.forEach(s=>n[s]=(n[s]||0)+1));
+ $('#chips').innerHTML=`<button class="chip" data-s="" aria-pressed="${!S.spec}">全部<b>${p.length}</b></button>`+M.specialties.map(s=>`<button class="chip" data-s="${s}" aria-pressed="${S.spec===s}" ${n[s]||S.spec===s?'':'disabled'}>${s}<b>${n[s]||0}</b></button>`).join('');
+ document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{S.spec=b.dataset.s;history.replaceState(0,'',S.spec?'#s='+encodeURIComponent(S.spec):'#');list()});
+ shown=S.spec?p.filter(x=>x.spec.includes(S.spec)):p;
+ const g=Map.groupBy?Map.groupBy(shown,x=>x.date):shown.reduce((m,x)=>(m.has(x.date)||m.set(x.date,[]),m.get(x.date).push(x),m),new Map);
+ $('#out').innerHTML=shown.length?[...g].map(([d,a])=>`<h2>${sd(d)} 生效${d>today?' <span class="k kf">尚未生效</span>':''}</h2><p class="st">${cnt(a)}</p>`+a.map(x=>
+ `<article class="it"><div class="hd"><span class="k k${x.kind}">${x.kind}</span>${link(x)}</div><div class="ex">${x.excerpt.length?x.excerpt.map(l=>`<p>${hl(l,S.q)}</p>`).join('')+(x.more?`<p class="dt">另有 ${x.more} 段，見全文</p>`:''):`<p class="dt">${x.kind==='刪除'?'本條已刪除。':'官方只在標題註記日期，未標明是哪一段；請看全文或「版本差異」。'}</p>`}</div><div class="sp">${x.spec.join('、')}</div></article>`).join('')).join(''):'<p class="empty">這個範圍沒有變動。可以放寬期間或改選其他科別。</p>'}
+function text(){let d='',o=[`健保藥品給付規定變動｜${S.spec||'全部科別'}｜${cnt(shown)}`];shown.forEach(x=>{if(x.date!==d){d=x.date;o.push('',`【${sd(d)} 生效】`)}o.push(`[${x.kind}] ${rid(x.ch,x.id)} ${x.title}`);x.excerpt.forEach(l=>o.push('  '+l))});return o.concat('','來源：'+M.page).join('\n')}
+async function chap(){if(S.c==null)S.c=M.chapters[0].ch;
+ const lab=c=>c.ch?CN[c.ch]+' '+c.name:c.name;
+ $('#m').innerHTML=`<div class="bar"><input id="q" type="search" placeholder="搜尋全部章節的條文，按 Enter" value="${E(S.q)}" aria-label="搜尋條文"></div><div class="cols"><div class="toc">${M.chapters.map(c=>`<button data-c="${c.ch}" aria-current="${!S.q&&c.ch===S.c}">${lab(c)}<small>${c.rules} 條${c.updated?'，'+sd(c.updated)+' 更新':''}</small></button>`).join('')}</div>
+ <div><select class="tocsel" aria-label="章節">${M.chapters.map(c=>`<option value="${c.ch}" ${c.ch===S.c?'selected':''}>${lab(c)}</option>`).join('')}</select><div id="out"><p class="empty">載入中…</p></div></div></div>`;
+ const go=c=>{S.q='';S.open='';location.hash='t=chap&c='+c;if(S.c!==+c){S.c=+c}draw()};
+ document.querySelectorAll('.toc button').forEach(b=>b.onclick=()=>go(b.dataset.c));$('.tocsel').onchange=e=>go(e.target.value);
+ $('#q').onchange=e=>{S.q=e.target.value.trim();S.open='';chap()};
+ const need=S.q?M.chapters.map(c=>c.ch):[S.c],tag=S.c+S.q;
+ await Promise.all(need.map(async c=>ch[c]??=await get(`ch${String(c).padStart(2,'0')}.json`,{intro:[],rules:[]})));
+ if(S.t!=='chap'||tag!==S.c+S.q)return;
+ const q=S.q.toLowerCase();let rs=need.flatMap(c=>ch[c].rules.map(r=>({...r,ch:c})));
+ if(q)rs=rs.filter(r=>(r.head+r.lines.join('\n')).toLowerCase().includes(q));
+ const c=M.chapters.find(x=>x.ch===S.c),max=200;
+ $('#out').innerHTML=(q?`<p class="st">「${E(S.q)}」共 ${rs.length} 條符合${rs.length>max?`，先列前 ${max} 條`:''}</p>`:`<h2 style="margin-top:0">${lab(c)}</h2><p class="st">${c.url?`<a href="${E(c.url)}">健保署原檔</a>`:''}</p>`)+
+ rs.slice(0,max).map(r=>`<details class="it r" id="r${r.id}" ${r.id===S.open||(q&&rs.length<=8)?'open':''}><summary><span class="no">${rid(r.ch,r.id)}</span> <b>${hl(r.title,S.q)}</b> ${r.latest?`<span class="dt">最近 ${sd(r.latest)}</span>`:''}</summary><p class="dt">${hl(r.head,S.q)}</p>${r.lines.map(l=>`<p>${hl(l,S.q)}</p>`).join('')}<a href="#r=${r.id}" class="dt">本條連結</a></details>`).join('');
+ if(S.open)document.getElementById('r'+S.open)?.scrollIntoView({block:'center'})}
+function diff(){const n=H.length;
+ $('#m').innerHTML=`<div class="bar"><select id="sp" aria-label="科別"><option value="">全部科別</option>${M.specialties.map(s=>`<option ${s===S.spec?'selected':''}>${s}</option>`).join('')}</select></div><div id="out"></div>`;
+ $('#sp').onchange=e=>{S.spec=e.target.value;diff()};
+ const a=H.filter(x=>!S.spec||x.spec.includes(S.spec));let d='';
+ $('#out').innerHTML=a.length?a.slice(0,200).map(x=>{const h=x.detected!==d?`<h2>${d=x.detected} 偵測到</h2>`:'';return h+`<article class="it"><div class="hd"><span class="k k${x.kind}">${x.kind}</span>${x.kind==='刪除'?`<span class="no">${rid(x.ch,x.id)}</span><b>${E(x.title)}</b>`:link(x)}</div><div class="ex">${x.diff.map(l=>'<p>'+l.map(([o,t])=>o==='+'?`<ins>${E(t)}</ins>`:o==='-'?`<del>${E(t)}</del>`:E(t)).join('')+'</p>').join('')}</div><div class="sp">${x.spec.join('、')}</div></article>`}).join(''):`<p class="empty">${n?'這個科別沒有版本差異。':'還沒有版本差異。從第一次匯入起，健保署每次改檔，新舊條文的逐字對照會列在這裡。'}</p>`}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{S.t=b.dataset.t;S.open='';S.q='';history.replaceState(0,'','#t='+S.t);draw()});
+addEventListener('hashchange',hash);
+Promise.all([get('meta.json',null),get('changes.json',[]),get('history.json',[])]).then(([m,c,h])=>{M=m;C=c;H=h;
+ const f=s=>s?s.slice(0,16).replace('T',' '):'';
+ if(M){const last=M.checkedAt||M.dataAt;$('#st').textContent=last?(M.checkedAt?'最後查核健保署網站：':'最後匯入：')+f(last):'尚未匯入資料';
+ const w=[];if(last&&Date.now()-new Date(last)>50*36e5)w.push('已超過兩天沒有查核健保署網站，內容可能不是最新。');
+ if(M.chapters.length&&M.chapters.length<16)w.push(`目前只匯入 ${M.chapters.length}／16 章。`);
+ M.errors.forEach(e=>w.push('匯入失敗：'+e));$('#warn').innerHTML=w.map(x=>`<div class="warn">${E(x)}</div>`).join('')}
+ else $('#st').textContent='尚未匯入資料';hash()});
+</script>
+</body>
+</html>
