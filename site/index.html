@@ -44,6 +44,7 @@ summary{cursor:pointer}details.r[open] summary{margin-bottom:8px}
 .r{scroll-margin-top:64px}.r p{margin:0 0 5px}.dt{color:var(--mute);font-size:.85em}
 .src{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:.92rem}.cx{font:inherit;color:var(--brand);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}.ctx{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;font-size:.95rem}.ctx p{margin:0 0 5px}.ctx .hit{background:var(--modbg);border-radius:4px;padding:2px 6px;margin-left:-6px}.ctx .gap{color:var(--mute);font-size:.85rem;text-align:center}
 .lk{display:flex;gap:8px;margin:8px 0 14px}.lk a{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 14px;text-decoration:none;text-align:center;white-space:nowrap}@media(max-width:760px){.lk a{flex:1 1 0;padding:8px 4px}}
+#spsel{display:none}@media(max-width:760px){#chips{display:none}#spsel{display:block;grid-column:1/-1;font-weight:700}.sb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sb input{grid-column:1/-1}.sb>*{min-width:0;width:100%;padding-left:8px;padding-right:8px}}
 .empty{color:var(--mute);padding:30px 0}
 .cols{display:grid;grid-template-columns:240px 1fr;gap:22px}.toc{display:flex;flex-direction:column;gap:3px;align-self:start;position:sticky;top:64px}
 .toc button{text-align:left;font:inherit;font-size:.94rem;border:0;background:none;color:var(--ink);padding:6px 10px;border-radius:7px;cursor:pointer}
@@ -79,13 +80,13 @@ function draw(){document.querySelectorAll('nav button').forEach(b=>b.setAttribut
  if(!M||!M.chapters.length){$('#m').innerHTML='<p class="empty">還沒有匯入任何條文。請用上方的連結下載檔案，再上傳到 GitHub，幾分鐘後這裡就會出現內容。</p>';return}
  ({spec,chap,diff,app}[S.t]||spec)()}
 function spec(){
- $('#m').innerHTML=`<div class="bar"><input id="q" type="search" placeholder="搜尋藥名、適應症…" value="${E(S.q)}" aria-label="搜尋變動">
- <select id="per" aria-label="生效期間"><option value="f">尚未生效</option><option value="1">本月起</option><option value="3">近 3 個月</option><option value="6">近 6 個月</option><option value="12">近 12 個月</option><option value="99">近兩年</option></select>
+ $('#m').innerHTML=`<div class="bar sb"><input id="q" type="search" placeholder="搜尋藥名、適應症…" value="${E(S.q)}" aria-label="搜尋變動">
+ <select id="spsel" aria-label="科別"></select><select id="per" aria-label="生效期間"><option value="f">尚未生效</option><option value="1">本月起</option><option value="3">近 3 個月</option><option value="6">近 6 個月</option><option value="12">近 12 個月</option><option value="99">近兩年</option></select>
  <select id="kind" aria-label="變動類型"><option value="">所有類型</option><option>新增</option><option>修訂</option><option>刪除</option></select>
- <button class="btn" id="cp">複製這份總結</button></div><div class="chips" id="chips"></div><div id="out"></div>`;
+ <button class="btn" id="cp">複製總結</button></div><div class="chips" id="chips"></div><div id="out"></div>`;
  $('#per').value=S.per;$('#kind').value=S.kind;
  $('#q').oninput=e=>{S.q=e.target.value.trim();list()};$('#per').onchange=e=>{S.per=e.target.value;list()};$('#kind').onchange=e=>{S.kind=e.target.value;list()};
- $('#cp').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText(text());b.textContent='已複製'}catch{b.textContent='瀏覽器不允許複製'}setTimeout(()=>b.textContent='複製這份總結',1800)};
+ $('#cp').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText(text());b.textContent='已複製'}catch{b.textContent='瀏覽器不允許複製'}setTimeout(()=>b.textContent='複製總結',1800)};
  list()}
 let shown=[];
 function pool(){const q=S.q.toLowerCase(),from=S.per==='f'?null:S.per==='99'?'000':back(S.per==='1'?0:+S.per);
@@ -93,7 +94,10 @@ function pool(){const q=S.q.toLowerCase(),from=S.per==='f'?null:S.per==='99'?'00
 function cnt(a){return ['新增','修訂','刪除'].map(k=>[k,a.filter(x=>x.kind===k).length]).filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join('、')}
 function list(){const p=pool(),n={};p.forEach(x=>x.spec.forEach(s=>n[s]=(n[s]||0)+1));
  $('#chips').innerHTML=`<button class="chip" data-s="" aria-pressed="${!S.spec}">全部<b>${p.length}</b></button>`+M.specialties.map(s=>`<button class="chip" data-s="${s}" aria-pressed="${S.spec===s}" ${n[s]||S.spec===s?'':'disabled'}>${s}<b>${n[s]||0}</b></button>`).join('');
- document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{S.spec=b.dataset.s;history.replaceState(0,'',S.spec?'#s='+encodeURIComponent(S.spec):'#');list()});
+ const pick=v=>{S.spec=v;history.replaceState(0,'',v?'#s='+encodeURIComponent(v):'#');list()};
+ document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>pick(b.dataset.s));
+ $('#spsel').innerHTML=`<option value="">全部科別（${p.length}）</option>`+M.specialties.filter(s=>n[s]||S.spec===s).map(s=>`<option value="${s}">${s}（${n[s]||0}）</option>`).join('');
+ $('#spsel').value=S.spec;$('#spsel').onchange=e=>pick(e.target.value);
  shown=S.spec?p.filter(x=>x.spec.includes(S.spec)):p;
  const g=Map.groupBy?Map.groupBy(shown,x=>x.date):shown.reduce((m,x)=>(m.has(x.date)||m.set(x.date,[]),m.get(x.date).push(x),m),new Map);
  $('#out').innerHTML=shown.length?[...g].map(([d,a])=>`<h2>${sd(d)} 生效${d>today?' <span class="k kf">尚未生效</span>':''}</h2><p class="st">${cnt(a)}</p>`+a.map(x=>
