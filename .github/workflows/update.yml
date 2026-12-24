@@ -3,7 +3,7 @@ name: 解析並部署
 on:
   push:
     branches: [main]
-    paths: ["source/**", "inbox/**", "scripts/build.py", "scripts/pdftext.py", "scripts/specialties.py", "site/index.html", ".github/workflows/update.yml"]
+    paths: ["source/**", "inbox/**", "scripts/build.py", "scripts/pdftext.py", "scripts/specialties.py", "site/**", ".github/workflows/update.yml"]
   workflow_dispatch:
 
 permissions:
