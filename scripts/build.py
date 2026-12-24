@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """健保藥品給付規定：解析官方檔案 -> 條文 JSON、生效日變動、版本差異。僅用標準函式庫 + LibreOffice。
 
-輸入  inbox/ 內手動上傳的 .odt/.doc/.docx；source/index.json 是每日查核的更新日與連結（不含檔案）
+輸入  inbox/ 內手動上傳的 .pdf/.odt/.doc/.docx；source/index.json 是每日查核的更新日與連結（不含檔案）
 輸出  site/data/*.json；轉出的純文字存 data/text/NN.txt（也方便在 GitHub 直接看 diff）
 """
 import datetime as dt, difflib, hashlib, json, re, shutil, subprocess, sys, tempfile, unicodedata
@@ -38,7 +38,12 @@ def save(p, obj):
 
 
 # ---------- 檔案 -> 文字 ----------
-def to_text(path):
+def to_text(path, strict=True):
+    if path.suffix.lower() == ".pdf":
+        from pdftext import extract
+        t = clean(extract(path))
+        if strict and len(t) < 100: raise ValueError("PDF 沒有文字（可能是掃描檔），請改用 ODT")
+        return t
     with tempfile.TemporaryDirectory() as d:
         subprocess.run(["soffice", f"-env:UserInstallation=file://{d}/profile", "--headless", "--convert-to",
                         "txt:Text (encoded):UTF8", "--outdir", d, str(path)],
@@ -83,7 +88,7 @@ def heading(line, ch, last):
         if not m: return None
         n = (cn2int(m[1]),)
         return n if n[0] == (last[0] if last else 0) + 1 else None
-    m = re.match(rf"({ch}(?:\s?\.\s?\d{{1,3}})+)(\.|(?=[^\d.]))\s*(.*)", line)
+    m = re.match(rf"({ch}(?:\s?\.\d{{1,3}})+)(\s?\.|(?=[^\d.]))\s*(.*)", line)
     if not m: return None
     if not m[2] and re.match(r"(mg|ml|mL|g|kg|mcg|μg|µg|IU|cm|mm|%|％|倍|公|毫|週|個|年|歲|天|日|次|分|~|～|-|–|/|、)", m[3]): return None
     n = tuple(int(x) for x in re.sub(r"\s", "", m[1]).split("."))
@@ -104,6 +109,7 @@ def parse(text, ch):
         if n:
             last = n
             rules.append({"id": (f"0.{n[0]}" if ch == 0 else ".".join(map(str, n))), "lines": [line]})
+        elif rules and re.fullmatch(DATE_GROUP.pattern + r"[：:。]?", line): rules[-1]["lines"][-1] += line   # 折行後單獨成行的日期
         elif rules: rules[-1]["lines"].append(line)
         else: intro.append(line)
     out = []
@@ -128,6 +134,8 @@ def unbalanced(s):
 
 
 # ---------- 分科 ----------
+SKIP = re.compile(r"排除|禁忌|不得|不宜|不應|懷孕|授乳|篩檢|停止使用|停用|停止治療|感染症|活動性感染|不含|不包括")
+
 def specialties(ch, rule, focus):
     found = set()
     for pre in sorted(BY_NUMBER, key=len, reverse=True):
@@ -135,11 +143,13 @@ def specialties(ch, rule, focus):
             found |= set(BY_NUMBER[pre]); break
     if ch in ALWAYS: found |= set(DEFAULT[ch])
     if ch == 0: return ["通則／全科"]
-    def scan(t):
-        t = unicodedata.normalize("NFKC", t)
+    def scan(lines):
+        # 排除條件、禁忌、篩檢提醒會提到其他科的病名，不列入判斷
+        t = tidy("\n".join(l for l in lines if not SKIP.search(l)))
         return {s for s, k in KEYWORDS.items() if re.search(k, t)}
-    hits = scan(rule["title"] + "\n" + focus)
-    if not hits and not found: hits = scan("\n".join(rule["lines"]))
+    hits = scan([rule["title"]] + focus.split("\n"))
+    if not hits: hits = scan(rule["lines"][:5])
+    if not hits and not found: hits = scan(rule["lines"])
     found |= hits
     return [s for s in ORDER if s in (found or set(DEFAULT[ch]))]
 
@@ -153,12 +163,12 @@ def dated_changes(ch, parsed, since):
             marked = [l for l in r["lines"] if d in dates(l)]
             deleted = [l for l in marked if re.search(r"[(（]?刪除[)）]?", l)]
             every = dates("\n".join([r["head"]] + r["lines"]))
-            if re.search(r"[(（]\s*刪除\s*[)）]", DATE_GROUP.sub("", r["head"])) and d == r["latest"]: kind = "刪除"
+            if re.search(r"[(（]\s*刪除\s*[)）]|^刪除", DATE_GROUP.sub("", r["head"]) + "\n" + r["title"], re.M) and d == r["latest"]: kind = "刪除"
             elif r["dates"] == [d] and every[0] == d: kind = "新增"
             else: kind = "修訂"
             if kind == "新增": ex = r["lines"][:12]
             else: ex = marked[:12]
-            focus = "\n".join(r["lines"] if kind == "新增" else marked)
+            focus = "\n".join(r["lines"][:3] if kind == "新增" else marked)
             out.append({"date": d, "ch": ch, "id": r["id"], "title": r["title"], "kind": kind, "excerpt": ex,
                         "more": max(0, (len(r["lines"]) if kind == "新增" else len(marked)) - 12),
                         "partDeleted": bool(deleted) and kind == "修訂", "spec": specialties(ch, r, focus)})
@@ -177,8 +187,13 @@ def ops(a, b):
     return res
 
 
+def tidy(s):
+    """去掉中文前後的空白，避免 PDF 與 ODT 的排版差異被當成修訂。"""
+    return re.sub(r"\s+(?=[^\w]|[\u2e80-\uffff])|(?<=[\u2e80-\uffff])\s+", "", s)
+
+
 def line_diff(old, new):
-    res = []
+    old, new, res = [tidy(x) for x in old], [tidy(x) for x in new], []
     for t, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
         if t == "equal": continue
         a, b = old[i1:i2], new[j1:j2]
@@ -201,6 +216,38 @@ def version_diff(ch, old, new, when, updated):
     return out
 
 
+# ---------- 附表（不解析內容，只建立目錄與下載） ----------
+def add_appendix(p, text, items):
+    pat = r"附表\s*([一二三四五六七八九十]+)(?:\s*-\s*([A-Z])(?![a-z])|之([一二三四五六七八九十]+))?"
+    dst_dir = ROOT / "site/appendix"; dst_dir.mkdir(exist_ok=True)
+    d = re.search(r"_(\d{3})(\d{2})(\d{2})(?=\D|$)", p.name)
+    date = "/".join(d.groups()) if d else ""
+    def put(key, label, title):
+        dst = dst_dir / (key + p.suffix.lower()); shutil.copyfile(p, dst)
+        a = {"id": key, "label": label, "title": title, "date": date, "file": dst.name}
+        k = lambda x: [int(x["id"].split("-")[0]), x["id"].partition("-")[2].zfill(3)]
+        items[:] = sorted([x for x in items if x["id"] != key] + [a], key=k)
+        return a
+    if "事前審查申請表" in p.name and "附表" not in p.name: return put("0", "通用", "藥品事前審查申請表（空白表格）")
+    if "使用說明" in p.name: return put("13-0", "附表十三、十五", "數位 PDF 檔案使用說明")
+    m = re.search(pat, p.name) or re.search(pat, text[:300])                 # 檔名優先，內文可能引用其他附表
+    if not m: raise ValueError("看不出是附表幾")
+    big = lambda s: cn2int(s) if s in CN or s.startswith("十") else (CN[s[0]] * 10 + (CN[s[2]] if len(s) > 2 else 0))
+    n, sub = big(m[1]), m[2] or (str(big(m[3])) if m[3] else "")
+    key = f"{n}-{sub}" if sub else str(n)
+    label = "附表" + m[1] + (f"-{m[2]}" if m[2] else f"之{m[3]}" if m[3] else "")
+    body = re.sub(r"\s*\n\s*", " ", text[:500])
+    at = next((x for x in re.finditer(pat, body) if x.groups() == m.groups()), None)
+    t = re.split(r"\s*(?:｜|醫院代號|姓名|衛生福利部中央健康保險署（|第八凝血|Check if|勾選|疾病特性|分區別|一、|修訂日期|申請類別|\d{3}\s?年\s?\d+\s?月|病人本人|異位性皮膚炎面積（|[(（]第一頁)", body[at.end():])[0] if at else ""
+    t = t.strip(" ：:-。")
+    t = re.sub(r"(.)\1{3}", r"\1", t)
+    end = re.search(r".*?(?:申請表|申報表|評估表|紀錄表|積分表|品名表|評量表|劑量表|查檢表|檢查表|一覽表|同意書|協議書|申請書|計算圖|醫治病症|副作用|的定義|】|index）)」?(?:\s?[(（](?!\d)[^()（）]*(?:[(（][^()（）]*[)）][^()（）]*)*[)）])?", t)
+    t = (end[0] if end else t).replace(" DESCRIPTION", "")
+    if len(t) < 6 or (not end and len(t) > 60):                                                           # 內文讀不到標題就用檔名
+        t = re.sub(r"[_\s]+", " ", re.sub(pat, "", re.sub(r"^che?a?p\d+_", "", p.stem))).strip(" -") or label
+    return put(key, label, t)
+
+
 # ---------- 主流程 ----------
 def main():
     now = dt.datetime.now(TPE)
@@ -208,17 +255,20 @@ def main():
     state = load(ROOT / "data/state.json", {"hash": {}, "updated": {}, "links": {}, "imported": {}})
     errors, notes = [], []
     listed = {f["chapter"]: f for f in index["files"]}
-    jobs = sorted(p for p in INBOX.glob("*") if p.suffix.lower() in (".odt", ".doc", ".docx"))
+    jobs = sorted(p for p in INBOX.glob("*") if p.suffix.lower() in (".odt", ".doc", ".docx", ".pdf"))
 
     if "--need" in sys.argv:                                  # 給 workflow 判斷要不要安裝 LibreOffice
         print("yes" if jobs else "no")
         return
 
-    history, chapters, fresh = load(OUT / "history.json", []), {}, []
+    history, fresh, appendix = load(OUT / "history.json", []), [], load(OUT / "appendix.json", [])
     for p in jobs:
         h = hashlib.sha256(p.read_bytes()).hexdigest()
         try:
-            text = to_text(p)
+            aux = "附表" in p.name or "事前審查申請表" in p.name
+            text = to_text(p, strict=not aux)
+            if aux or "附表" in text[:40]:
+                a = add_appendix(p, text, appendix); print("附表", a["id"], a["title"]); p.unlink(); continue
             ch = which_chapter(text)
             new = parse(text, ch)
             tp = TEXT / f"{ch:02d}.txt"
@@ -253,7 +303,7 @@ def main():
     changes.sort(key=lambda c: (c["ch"], [int(x) for x in c["id"].split(".")]))
     changes.sort(key=lambda c: c["date"], reverse=True)
     history = (fresh + history)[:1500]
-    save(OUT / "changes.json", changes); save(OUT / "history.json", history)
+    save(OUT / "appendix.json", appendix); save(OUT / "changes.json", changes); save(OUT / "history.json", history)
     times = [t for t in [index.get("checkedAt", "")] + list(state["imported"].values()) if t]
     save(OUT / "meta.json", {"page": PAGE, "checkedAt": index.get("checkedAt", ""), "builtAt": now.isoformat(timespec="minutes"),
                              "dataAt": max(times, default=""), "specialties": ORDER, "chapters": meta, "pending": pending, "errors": errors, "notes": notes})

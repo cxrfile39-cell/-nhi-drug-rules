@@ -41,7 +41,7 @@ h2{font-size:1.2rem;margin:26px 0 4px}h2+.st{margin:0 0 10px}
 ins{background:var(--newbg);color:var(--new);text-decoration:none}del{background:var(--delbg);color:var(--del)}
 mark{background:var(--modbg);color:var(--mod)}
 summary{cursor:pointer}details.r[open] summary{margin-bottom:8px}
-.r p{margin:0 0 5px}.dt{color:var(--mute);font-size:.85em}
+.r{scroll-margin-top:64px}.r p{margin:0 0 5px}.dt{color:var(--mute);font-size:.85em}
 .empty{color:var(--mute);padding:30px 0}
 .cols{display:grid;grid-template-columns:240px 1fr;gap:22px}.toc{display:flex;flex-direction:column;gap:3px;align-self:start;position:sticky;top:64px}
 .toc button{text-align:left;font:inherit;font-size:.94rem;border:0;background:none;color:var(--ink);padding:6px 10px;border-radius:7px;cursor:pointer}
@@ -54,13 +54,13 @@ a{color:var(--brand)}footer{border-top:1px solid var(--line);color:var(--mute);f
 <body>
 <header><div class="w"><h1>健保藥品給付規定 每日追蹤</h1><p class="st" id="st">載入中…</p><div id="warn"></div><div id="up"></div></div></header>
 <nav><div class="w" role="tablist">
-<button role="tab" data-t="spec">分科變動</button><button role="tab" data-t="chap">章節全文</button><button role="tab" data-t="diff">版本差異</button></div></nav>
+<button role="tab" data-t="spec">分科變動</button><button role="tab" data-t="chap">章節全文</button><button role="tab" data-t="diff">版本差異</button><button role="tab" data-t="app">附表</button></div></nav>
 <main class="w" id="m"></main>
 <footer><div class="w">條文取自<a id="src" href="https://www.nhi.gov.tw/ch/cp-7593-ad2a9-3397-1.html">衛生福利部中央健康保險署</a>。本站為非官方整理，分科由關鍵字自動歸類，可能漏列或多列；申報與處方請以健保署公告原文為準。</div></footer>
 <script>
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const CN=['通則','第一節','第二節','第三節','第四節','第五節','第六節','第七節','第八節','第九節','第十節','第十一節','第十二節','第十三節','第十四節','第十五節'];
-let M,C=[],H=[],ch={},S={t:'spec',spec:'',per:'6',kind:'',q:'',c:null,open:''};
+let M,C=[],H=[],A=[],ch={},S={t:'spec',spec:'',per:'6',kind:'',q:'',c:null,open:''};
 const get=(f,d)=>fetch('data/'+f,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>d);
 const roc=d=>{const x=new Date(d.toLocaleString('en-US',{timeZone:'Asia/Taipei'}));return String(x.getFullYear()-1911).padStart(3,'0')+'/'+String(x.getMonth()+1).padStart(2,'0')+'/'+String(x.getDate()).padStart(2,'0')};
 const today=roc(new Date());
@@ -75,7 +75,7 @@ function hash(){const p=new URLSearchParams(location.hash.slice(1));
  draw()}
 function draw(){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.t));
  if(!M||!M.chapters.length){$('#m').innerHTML='<p class="empty">還沒有匯入任何條文。請用上方的連結下載檔案，再上傳到 GitHub，幾分鐘後這裡就會出現內容。</p>';return}
- ({spec,chap,diff}[S.t]||spec)()}
+ ({spec,chap,diff,app}[S.t]||spec)()}
 function spec(){
  $('#m').innerHTML=`<div class="bar"><input id="q" type="search" placeholder="搜尋藥名、適應症…" value="${E(S.q)}" aria-label="搜尋變動">
  <select id="per" aria-label="生效期間"><option value="f">尚未生效</option><option value="1">本月起</option><option value="3">近 3 個月</option><option value="6">近 6 個月</option><option value="12">近 12 個月</option><option value="99">近兩年</option></select>
@@ -112,15 +112,18 @@ async function chap(){if(S.c==null)S.c=M.chapters[0].ch;
  const c=M.chapters.find(x=>x.ch===S.c),max=200;
  $('#out').innerHTML=(q?`<p class="st">「${E(S.q)}」共 ${rs.length} 條符合${rs.length>max?`，先列前 ${max} 條`:''}</p>`:`<h2 style="margin-top:0">${lab(c)}</h2><p class="st">${c.url?`<a href="${E(c.url)}">健保署原檔</a>`:''}</p>`)+
  rs.slice(0,max).map(r=>`<details class="it r" id="r${r.id}" ${r.id===S.open||(q&&rs.length<=8)?'open':''}><summary><span class="no">${rid(r.ch,r.id)}</span> <b>${hl(r.title,S.q)}</b> ${r.latest?`<span class="dt">最近 ${sd(r.latest)}</span>`:''}</summary><p class="dt">${hl(r.head,S.q)}</p>${r.lines.map(l=>`<p>${hl(l,S.q)}</p>`).join('')}<a href="#r=${r.id}" class="dt">本條連結</a></details>`).join('');
- if(S.open)document.getElementById('r'+S.open)?.scrollIntoView({block:'center'})}
+ if(S.open)document.getElementById('r'+S.open)?.scrollIntoView()}
 function diff(){const n=H.length;
  $('#m').innerHTML=`<div class="bar"><select id="sp" aria-label="科別"><option value="">全部科別</option>${M.specialties.map(s=>`<option ${s===S.spec?'selected':''}>${s}</option>`).join('')}</select></div><div id="out"></div>`;
  $('#sp').onchange=e=>{S.spec=e.target.value;diff()};
  const a=H.filter(x=>!S.spec||x.spec.includes(S.spec));let d='';
  $('#out').innerHTML=a.length?a.slice(0,200).map(x=>{const h=x.detected!==d?`<h2>${d=x.detected} 偵測到</h2>`:'';return h+`<article class="it"><div class="hd"><span class="k k${x.kind}">${x.kind}</span>${x.kind==='刪除'?`<span class="no">${rid(x.ch,x.id)}</span><b>${E(x.title)}</b>`:link(x)}</div><div class="ex">${x.diff.map(l=>'<p>'+l.map(([o,t])=>o==='+'?`<ins>${E(t)}</ins>`:o==='-'?`<del>${E(t)}</del>`:E(t)).join('')+'</p>').join('')}</div><div class="sp">${x.spec.join('、')}</div></article>`}).join(''):`<p class="empty">${n?'這個科別沒有版本差異。':'還沒有版本差異。從第一次匯入起，健保署每次改檔，新舊條文的逐字對照會列在這裡。'}</p>`}
+function app(){const f=()=>{const q=S.q.toLowerCase(),a=A.filter(x=>(x.label+x.title).toLowerCase().includes(q));$('#out').innerHTML=a.length?a.map(x=>`<article class="it"><div class="hd"><span class="no">${E(x.label)}</span><a href="appendix/${E(x.file)}" target="_blank" rel="noopener">${hl(x.title,S.q)}</a></div>${x.date?`<div class="sp">檔案日期 ${sd(x.date)}</div>`:''}</article>`).join(''):`<p class="empty">${A.length?'沒有符合的附表。':'還沒有匯入附表。'}</p>`};
+ $('#m').innerHTML=`<div class="bar"><input id="q" type="search" placeholder="搜尋附表名稱、藥名" value="${E(S.q)}" aria-label="搜尋附表"></div><p class="st" style="margin-bottom:14px">已匯入 ${A.length} 份。附表不在每日更新提醒的範圍內，送件前請到<a href="${E(M.page)}">健保署頁面</a>確認是否為最新版。</p><div id="out"></div>`;
+ $('#q').oninput=e=>{S.q=e.target.value.trim();f()};f()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{S.t=b.dataset.t;S.open='';S.q='';history.replaceState(0,'','#t='+S.t);draw()});
 addEventListener('hashchange',hash);
-Promise.all([get('meta.json',null),get('changes.json',[]),get('history.json',[])]).then(([m,c,h])=>{M=m;C=c;H=h;
+Promise.all([get('meta.json',null),get('changes.json',[]),get('history.json',[]),get('appendix.json',[])]).then(([m,c,h,a])=>{M=m;C=c;H=h;A=a;
  const f=s=>s?s.slice(0,16).replace('T',' '):'';
  if(M){const last=M.checkedAt||M.dataAt;$('#st').textContent=last?(M.checkedAt?'最後查核健保署網站：':'最後匯入：')+f(last):'尚未匯入資料';
  const w=[];if(last&&Date.now()-new Date(last)>50*36e5)w.push('已超過兩天沒有查核健保署網站，可能有新的更新沒列出來。');
@@ -128,7 +131,7 @@ Promise.all([get('meta.json',null),get('changes.json',[]),get('history.json',[])
  M.notes.forEach(e=>w.push(e));M.errors.forEach(e=>w.push('匯入失敗：'+e));$('#warn').innerHTML=w.map(x=>`<div class="warn">${E(x)}</div>`).join('')}
 
  if(M&&M.checkedAt){const p=M.pending,nm=x=>x.ch?CN[x.ch]+' '+x.name:x.name;
- $('#up').innerHTML=p.length?`<section class="up"><h2>${M.chapters.length?p.some(x=>x.isNew)?`有 ${p.length} 章待匯入或更新`:`健保署有 ${p.length} 章更新`:'請先匯入全部 16 章'}</h2><ul>${p.map(x=>`<li><span>${nm(x)}<small>${x.updated?sd(x.updated)+' 更新':'健保署未標更新日'}${x.isNew?'，尚未匯入':x.have?'，本站為 '+sd(x.have)+' 版':''}</small></span><a href="${E(x.url)}">下載 ODT</a></li>`).join('')}</ul><p class="st">下載後，把檔案一次拖進 GitHub 上傳頁，按 Commit changes。檔名不用改，約 3 到 5 分鐘後網站更新。</p><a class="go" href="https://github.com/cxrfile39-cell/-nhi-drug-rules/upload/main/inbox" target="_blank" rel="noopener">上傳到 GitHub</a> <a href="${E(M.page)}" style="margin-left:12px">健保署原頁面</a></section>`:'<p class="st ok">各章都是健保署目前公布的版本。</p>'}
+ $('#up').innerHTML=p.length?`<section class="up"><h2>${M.chapters.length?p.some(x=>x.isNew)?`有 ${p.length} 章待匯入或更新`:`健保署有 ${p.length} 章更新`:'請先匯入全部 16 章'}</h2><ul>${p.map(x=>`<li><span>${nm(x)}<small>${x.updated?sd(x.updated)+' 更新':'健保署未標更新日'}${x.isNew?'，尚未匯入':x.have?'，本站為 '+sd(x.have)+' 版':''}</small></span><a href="${E(x.url)}">下載 ODT</a></li>`).join('')}</ul><p class="st">下載後，把檔案一次拖進 GitHub 上傳頁，按 Commit changes。檔名不用改，PDF 或 ODT 都可以，約 3 到 5 分鐘後網站更新。</p><a class="go" href="https://github.com/cxrfile39-cell/-nhi-drug-rules/upload/main/inbox" target="_blank" rel="noopener">上傳到 GitHub</a> <a href="${E(M.page)}" style="margin-left:12px">健保署原頁面</a></section>`:'<p class="st ok">各章都是健保署目前公布的版本。</p>'}
  if(!M)$('#st').textContent='尚未匯入資料';hash()});
 </script>
 </body>
