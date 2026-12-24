@@ -35,8 +35,8 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p site/appendix
-          git add -A site/data site/appendix data inbox
+          mkdir -p site/appendix site/source
+          git add -A site/data site/appendix site/source data inbox
           if ! git diff --cached --quiet; then
             git commit -m "更新給付規定資料 $(TZ=Asia/Taipei date +%F)"
             git pull --rebase

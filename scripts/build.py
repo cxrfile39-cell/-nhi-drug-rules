@@ -38,10 +38,11 @@ def save(p, obj):
 
 
 # ---------- 檔案 -> 文字 ----------
-def to_text(path, strict=True):
+def to_text(path, strict=True, pages=None):
     if path.suffix.lower() == ".pdf":
         from pdftext import extract
-        t = clean(extract(path))
+        t = clean(extract(path, pages))
+        if pages and len(pages) != t.count("\n") + 1: pages.clear()       # 對不上就不提供頁碼，不猜
         if strict and len(t) < 100: raise ValueError("PDF 沒有文字（可能是掃描檔），請改用 ODT")
         return t
     with tempfile.TemporaryDirectory() as d:
@@ -101,30 +102,34 @@ def heading(line, ch, last):
     return n
 
 
-def parse(text, ch):
+def parse(text, ch, pages=None):
     rules, last, intro = [], None, []
-    for line in filter(None, text.split("\n")):
+    rows = [x for x in text.split("\n") if x]
+    pages = pages if pages and len(pages) == len(rows) else [0] * len(rows)
+    for line, pg in zip(rows, pages):
         if re.fullmatch(r"(第\s*\d+\s*節\s*[-–]\s*)?\d+", line): continue     # 頁碼
         n = heading(line, ch, last)
         if n:
             last = n
-            rules.append({"id": (f"0.{n[0]}" if ch == 0 else ".".join(map(str, n))), "lines": [line]})
+            rules.append({"id": (f"0.{n[0]}" if ch == 0 else ".".join(map(str, n))), "lines": [line], "pg": [pg]})
         elif rules and re.fullmatch(DATE_GROUP.pattern + r"[：:。]?", line): rules[-1]["lines"][-1] += line   # 折行後單獨成行的日期
-        elif rules: rules[-1]["lines"].append(line)
+        elif rules: rules[-1]["lines"].append(line); rules[-1]["pg"].append(pg)
         else: intro.append(line)
     out = []
     for r in rules:
         lines = r["lines"]
         # 標題的日期清單可能折到下一段：括號未閉合就併回來
-        while len(lines) > 1 and unbalanced(lines[0]) and len(lines[0]) < 1500: lines[:2] = [lines[0] + lines[1]]
+        while len(lines) > 1 and unbalanced(lines[0]) and len(lines[0]) < 1500:
+            lines[:2] = [lines[0] + lines[1]]; del r["pg"][1]
         # 下一行整行都是日期也屬於標題
-        if len(lines) > 1 and re.fullmatch(DATE_GROUP.pattern + r"[：:。]?", lines[1]): lines[:2] = [lines[0] + lines[1]]
+        if len(lines) > 1 and re.fullmatch(DATE_GROUP.pattern + r"[：:。]?", lines[1]):
+            lines[:2] = [lines[0] + lines[1]]; del r["pg"][1]
         h = lines[0]
         title = DATE_GROUP.sub("", h)
         if ch: title = re.sub(r"^[\d.\s]+", "", title)
         else: title = re.sub(r"^[一二三四五六七八九十]+\s*、\s*", "", title)
         title = title.strip(" ：:。") or h
-        out.append({"id": r["id"], "title": title, "head": h, "lines": lines[1:],
+        out.append({"id": r["id"], "title": title, "head": h, "lines": lines[1:], "pg": r["pg"] if r["pg"][0] else [],
                     "dates": dates(h), "latest": max(dates("\n".join(lines)), default="")})
     return {"intro": intro, "rules": out}
 
@@ -155,12 +160,29 @@ def specialties(ch, rule, focus):
 
 
 # ---------- 依官方條文內標註的生效日，整理變動 ----------
+STYLES = [r"\d{1,2}\s?[.．、](?!\d)", r"[(（]\s?\d{1,2}\s?[)）]", r"\d{1,2}\s?[)）]", r"[\u2160-\u216f]|(?:IX|IV|V?I{1,3}|V|X)[.、]", r"[\u2170-\u217f]|(?:ix|iv|v?i{1,3}|v|x)[.、]",
+          r"[A-H][.、]", r"[a-h][.、]", r"[(（][a-zA-Z][)）]", r"[\u2460-\u2473]", r"[一二三四五六七八九十]{1,3}\s?、", r"[(（][一二三四五六七八九十]{1,3}[)）]", r"[●◎○•※＊*■◆▪]"]
+
+
+def parents(lines):
+    """每一段所屬的上層條目（例：Ⅱ 屬於 (1)，(1) 屬於 2.）。依編號樣式推定。"""
+    stack, out = [], []
+    for i, l in enumerate(lines):
+        st = next((k for k, p in enumerate(STYLES) if re.match(p, l)), None)
+        if st is None: out.append([j for _, j in stack]); continue
+        while any(k == st for k, _ in stack): stack.pop()
+        out.append([j for _, j in stack]); stack.append((st, i))
+    return out
+
+
 def dated_changes(ch, parsed, since):
     out = []
     for r in parsed["rules"]:
+        tree = parents(r["lines"])
         for d in dates("\n".join([r["head"]] + r["lines"])):
             if d < since: continue
-            marked = [l for l in r["lines"] if d in dates(l)]
+            at = [i for i, l in enumerate(r["lines"]) if d in dates(l)]
+            marked = [r["lines"][i] for i in at]
             deleted = [l for l in marked if re.search(r"[(（]?刪除[)）]?", l)]
             every = dates("\n".join([r["head"]] + r["lines"]))
             if re.search(r"[(（]\s*刪除\s*[)）]|^刪除", DATE_GROUP.sub("", r["head"]) + "\n" + r["title"], re.M) and d == r["latest"]: kind = "刪除"
@@ -169,7 +191,9 @@ def dated_changes(ch, parsed, since):
             if kind == "新增": ex = r["lines"][:12]
             else: ex = marked[:12]
             focus = "\n".join(r["lines"][:3] if kind == "新增" else marked)
-            out.append({"date": d, "ch": ch, "id": r["id"], "title": r["title"], "kind": kind, "excerpt": ex,
+            up = sorted({j for i in at for j in tree[i]} - set(at))
+            page = (r["pg"][at[0] + 1] if at and kind == "修訂" else r["pg"][0]) if r["pg"] else 0
+            out.append({"at": at, "up": up, "page": page, "date": d, "ch": ch, "id": r["id"], "title": r["title"], "kind": kind, "excerpt": ex,
                         "more": max(0, (len(r["lines"]) if kind == "新增" else len(marked)) - 12),
                         "partDeleted": bool(deleted) and kind == "修訂", "spec": specialties(ch, r, focus)})
     return out
@@ -266,7 +290,8 @@ def main():
         h = hashlib.sha256(p.read_bytes()).hexdigest()
         try:
             aux = "附表" in p.name or "事前審查申請表" in p.name
-            text = to_text(p, strict=not aux)
+            pages = []
+            text = to_text(p, strict=not aux, pages=pages)
             if aux or "附表" in text[:40]:
                 a = add_appendix(p, text, appendix); print("附表", a["id"], a["title"]); p.unlink(); continue
             ch = which_chapter(text)
@@ -282,6 +307,9 @@ def main():
         state["links"][str(ch)] = listed.get(ch, {}).get("url", "")
         if old: fresh += version_diff(ch, old, new, now.strftime("%Y-%m-%d"), state["updated"].get(str(ch), ""))
         tp.parent.mkdir(parents=True, exist_ok=True); tp.write_text(text + "\n", "utf-8")
+        save(TEXT / f"{ch:02d}.pages.json", pages)
+        for x in (ROOT / "site/source").glob(f"{ch:02d}.*"): x.unlink()
+        dst = ROOT / "site/source" / f"{ch:02d}{p.suffix.lower()}"; dst.parent.mkdir(exist_ok=True); shutil.copyfile(p, dst)
         state["hash"][str(ch)] = h
         state["imported"][str(ch)] = now.isoformat(timespec="minutes")
         p.unlink()
@@ -292,10 +320,11 @@ def main():
     for ch in range(16):
         tp = TEXT / f"{ch:02d}.txt"
         if not tp.exists(): continue
-        parsed = parse(tp.read_text("utf-8"), ch)
+        parsed = parse(tp.read_text("utf-8"), ch, load(TEXT / f"{ch:02d}.pages.json", []))
+        copy = next((ROOT / "site/source").glob(f"{ch:02d}.*"), None)
         changes += dated_changes(ch, parsed, since)
         save(OUT / f"ch{ch:02d}.json", parsed)
-        meta.append({"ch": ch, "name": NAMES[ch], "rules": len(parsed["rules"]), "updated": state["updated"].get(str(ch), ""),
+        meta.append({"ch": ch, "name": NAMES[ch], "rules": len(parsed["rules"]), "file": f"source/{copy.name}?v={state['hash'][str(ch)][:8]}" if copy else "", "updated": state["updated"].get(str(ch), ""),
                      "url": state["links"].get(str(ch), ""), "imported": state["imported"].get(str(ch), "")})
     pending = [{"ch": c, "name": NAMES[c], "updated": f["updated"], "url": f["url"], "have": state["updated"].get(str(c), ""),
                 "isNew": str(c) not in state["imported"]} for c, f in sorted(listed.items())

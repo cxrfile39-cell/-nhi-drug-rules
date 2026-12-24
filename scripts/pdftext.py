@@ -15,11 +15,12 @@ def glue(a, b):
     return a + (" " if re.search(r"[A-Za-z0-9,;:%)]$", a) and re.match(r"[A-Za-z0-9(]", b) else "") + b
 
 
-def extract(path):
+def extract(path, pages=None):
+    """pages 若給 list，會填入每一段起始的 PDF 頁碼。"""
     import pdfplumber
     items = []                                              # (文字, 左, 右, 是否表格)
     with pdfplumber.open(path) as pdf:
-        for pg in pdf.pages:
+        for no, pg in enumerate(pdf.pages, 1):
             tables = [t for t in pg.find_tables() if len(t.rows) > 1 and max(len(r.cells) for r in t.rows) > 1]
             rows = []
             for t in tables:
@@ -32,16 +33,16 @@ def extract(path):
             for l in pg.extract_text_lines(x_tolerance=2, y_tolerance=4):
                 rows.append((l["top"], l["text"].strip(), l["x0"], l["x1"], False))
             for top, s, x0, x1, tb in sorted(rows, key=lambda r: r[0]):
-                if s and not FOOT.match(s): items.append((s, x0, x1, tb))
+                if s and not FOOT.match(s): items.append((s, x0, x1, tb, no))
     if not items: return ""
-    xs = sorted(x1 for _, _, x1, tb in items if not tb)
+    xs = sorted(x1 for _, _, x1, tb, _ in items if not tb)
     right = xs[int(len(xs) * .97)] if xs else 0
-    out, prev = [], None
-    for s, x0, x1, tb in items:
+    out, prev, pages = [], None, [] if pages is None else pages
+    for s, x0, x1, tb, no in items:
         join = (prev and not tb and not prev[1] and not MARK.match(s) and len(out[-1]) < 3000
                 and (prev[0] > right - 62 or (opened(out[-1][-200:]) and x0 > 90)))
         if join: out[-1] = glue(out[-1], s)
-        else: out.append(s)
+        else: out.append(s); pages.append(no)
         prev = (x1, tb)
     return "\n".join(out)
 
