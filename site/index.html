@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>健保藥品給付規定 每日追蹤</title>
 <meta name="description" content="健保署藥品給付規定（分章節）全文查詢、分科變動總結與版本差異。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="apple-mobile-web-app-title" content="藥品給付">
+<meta name="theme-color" content="#f4f6f5" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#101715" media="(prefers-color-scheme:dark)">
 <style>
 :root{--bg:#f4f6f5;--card:#fff;--ink:#17231f;--mute:#5a6b65;--line:#d5dedа;--line:#d5deda;--brand:#0b5d4e;--soft:#e2efeb;--new:#0b6b3a;--newbg:#dff3e6;--mod:#8a4b00;--modbg:#fdeed6;--del:#a3222b;--delbg:#fbe3e4}
 @media(prefers-color-scheme:dark){:root{--bg:#101715;--card:#18211e;--ink:#e6eeeb;--mute:#9cafa8;--line:#2c3a35;--brand:#6fcdb6;--soft:#1f322c;--new:#8be0ab;--newbg:#173524;--mod:#f3c27d;--modbg:#3a2a12;--del:#f6a3a8;--delbg:#411c1f}}
@@ -52,14 +57,18 @@ summary{cursor:pointer}details.r[open] summary{margin-bottom:8px}
 .cols>*{min-width:0}.tocsel{display:none}
 @media(max-width:760px){.cols{display:block}.toc{display:none}.tocsel{display:block;width:100%;margin-bottom:12px}}
 a{color:var(--brand)}footer{border-top:1px solid var(--line);color:var(--mute);font-size:.88rem;padding:18px 0 40px}
+.tt{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}#add{flex:none;font-size:.9rem;padding:6px 12px;min-height:38px;color:var(--brand)}#add[hidden]{display:none}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);max-width:380px;width:calc(100% - 36px);padding:20px 22px}dialog::backdrop{background:rgba(0,0,0,.45)}dialog h2{margin:0 0 6px}dialog ol{margin:0 0 10px;padding-left:1.4em}dialog form{text-align:right}
+@media(display-mode:standalone){#add{display:none}}
 </style>
 </head>
 <body>
-<header><div class="w"><h1>健保藥品給付規定 每日追蹤</h1><p class="st" id="st">載入中…</p><div id="warn"></div><div id="up"></div></div></header>
+<header><div class="w"><div class="tt"><h1>健保藥品給付規定 每日追蹤</h1><button class="btn" id="add" hidden>加到主畫面</button></div><p class="st" id="st">載入中…</p><div id="warn"></div><div id="up"></div></div></header>
 <nav><div class="w" role="tablist">
 <button role="tab" data-t="spec">分科變動</button><button role="tab" data-t="chap">章節全文</button><button role="tab" data-t="diff">版本差異</button><button role="tab" data-t="app">附表</button></div></nav>
 <main class="w" id="m"></main>
 <footer><div class="w">條文取自<a id="src" href="https://www.nhi.gov.tw/ch/cp-7593-ad2a9-3397-1.html">衛生福利部中央健康保險署</a>。本站為非官方整理，分科由關鍵字自動歸類，可能漏列或多列；申報與處方請以健保署公告原文為準。</div></footer>
+<dialog id="how" aria-labelledby="howt"><h2 id="howt">加到主畫面</h2><div id="howb"></div><form method="dialog"><button class="btn">知道了</button></form></dialog>
 <script>
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const CN=['通則','第一節','第二節','第三節','第四節','第五節','第六節','第七節','第八節','第九節','第十節','第十一節','第十二節','第十三節','第十四節','第十五節'];
@@ -142,6 +151,15 @@ function app(){const f=()=>{const q=S.q.toLowerCase(),a=A.filter(x=>(x.label+x.t
  $('#q').oninput=e=>{S.q=e.target.value.trim();f()};f()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{S.t=b.dataset.t;S.open='';S.q='';history.replaceState(0,'','#t='+S.t);draw()});
 addEventListener('hashchange',hash);
+{let ask=null;const b=$('#add'),ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),mob=ios||/Android/.test(ua);
+ const inst=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
+ if(mob&&!inst)b.hidden=false;
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;b.hidden=false});
+ addEventListener('appinstalled',()=>{b.hidden=true;ask=null});
+ b.onclick=async()=>{if(ask){const e=ask;ask=null;e.prompt();await e.userChoice;return}
+  const app=/Line\/|FBAN|FBAV|Instagram/i.test(ua);
+  $('#howb').innerHTML=(app?`<p>你正在 LINE 或臉書等 App 內瀏覽，請先用選單的「以${ios?' Safari':'瀏覽器'}開啟」，再照下面做。</p>`:'')+(ios?'<ol><li>點瀏覽器的「分享」圖示（方框加向上箭頭），有些版本在「⋯」選單裡。</li><li>往下找到「加入主畫面」。</li><li>按「加入」。</li></ol>':'<ol><li>點瀏覽器右上角的「⋮」選單。</li><li>選「加到主畫面」或「安裝應用程式」。</li><li>按「新增」或「安裝」。</li></ol>');
+  $('#how').showModal()}}
 Promise.all([get('meta.json',null),get('changes.json',[]),get('history.json',[]),get('appendix.json',[])]).then(([m,c,h,a])=>{M=m;C=c;H=h;A=a;
  const f=s=>s?s.slice(0,16).replace('T',' '):'';
  if(M){const last=M.checkedAt||M.dataAt;$('#st').textContent=last?(M.checkedAt?'最後查核健保署網站：':'最後匯入：')+f(last):'尚未匯入資料';
