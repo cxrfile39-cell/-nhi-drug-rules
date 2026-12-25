@@ -60,6 +60,10 @@ a{color:var(--brand)}footer{border-top:1px solid var(--line);color:var(--mute);f
 .tt{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}#add{flex:none;font-size:.9rem;padding:6px 12px;min-height:38px;color:var(--brand)}#add[hidden]{display:none}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);max-width:380px;width:calc(100% - 36px);padding:20px 22px}dialog::backdrop{background:rgba(0,0,0,.45)}dialog h2{margin:0 0 6px}dialog ol{margin:0 0 10px;padding-left:1.4em}dialog form{text-align:right}
 @media(display-mode:standalone){#add{display:none}}
+.pvopen,.pvopen body{overflow:hidden}#pv{position:fixed;inset:0;z-index:50;background:#50585a;display:flex;flex-direction:column}#pv[hidden]{display:none}
+.pvb{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--card);border-bottom:1px solid var(--line)}.pvb button{font:inherit;min-height:42px;min-width:42px;padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer;white-space:nowrap}#pvs[hidden]{display:none}
+#pvx{background:var(--brand)!important;color:var(--bg)!important;font-weight:700}#pvn{flex:1;text-align:center;font-size:.88rem;color:var(--mute);white-space:nowrap}
+#pvp{flex:1;overflow:auto;position:relative;padding:6px;-webkit-overflow-scrolling:touch}.pvg{background:#fff;margin:0 auto 8px}.pvg canvas{display:block;width:100%;height:100%}.pve{color:#fff;text-align:center;padding:40px 20px}
 </style>
 </head>
 <body>
@@ -156,6 +160,9 @@ addEventListener('hashchange',hash);
  if(mob&&!inst)b.hidden=false;
  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;b.hidden=false});
  addEventListener('appinstalled',()=>{b.hidden=true;ask=null});
+ document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||!(mob||inst)||e.ctrlKey||e.metaKey)return;const u=new URL(a.href);if(u.origin!==location.origin)return;
+  if(/\.pdf$/i.test(u.pathname)){e.preventDefault();import('./viewer.js').then(v=>v.open(u.pathname+u.search,+(u.hash.match(/page=(\d+)/)||[0,1])[1],a.textContent)).catch(()=>location.assign(a.href))}
+  else if(inst&&/\.odt$/i.test(u.pathname)&&M){const c=M.chapters.find(c=>c.file&&u.pathname.endsWith(c.file.split('?')[0]));if(c&&c.url){e.preventDefault();open(c.url,'_blank','noopener')}}});
  b.onclick=async()=>{if(ask){const e=ask;ask=null;e.prompt();await e.userChoice;return}
   const app=/Line\/|FBAN|FBAV|Instagram/i.test(ua);
   $('#howb').innerHTML=(app?`<p>你正在 LINE 或臉書等 App 內瀏覽，請先用選單的「以${ios?' Safari':'瀏覽器'}開啟」，再照下面做。</p>`:'')+(ios?'<ol><li>點瀏覽器的「分享」圖示（方框加向上箭頭），有些版本在「⋯」選單裡。</li><li>往下找到「加入主畫面」。</li><li>按「加入」。</li></ol>':'<ol><li>點瀏覽器右上角的「⋮」選單。</li><li>選「加到主畫面」或「安裝應用程式」。</li><li>按「新增」或「安裝」。</li></ol>');
