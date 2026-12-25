@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>健保藥品給付規定 每日追蹤</title>
 <meta name="description" content="健保署藥品給付規定（分章節）全文查詢、分科變動總結與版本差異。">
+<meta name="build" content="dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
@@ -64,6 +65,7 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);co
 .pvb{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--card);border-bottom:1px solid var(--line)}.pvb button{font:inherit;min-height:42px;min-width:42px;padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer;white-space:nowrap}#pvs[hidden]{display:none}
 #pvx{background:var(--brand)!important;color:var(--bg)!important;font-weight:700}#pvn{flex:1;text-align:center;font-size:.88rem;color:var(--mute);white-space:nowrap}
 #pvp{flex:1;overflow:auto;position:relative;padding:6px;-webkit-overflow-scrolling:touch}.pvg{background:#fff;margin:0 auto 8px}.pvg canvas{display:block;width:100%;height:100%}.pve{color:#fff;text-align:center;padding:40px 20px}
+#nv{position:fixed;left:18px;right:18px;bottom:18px;z-index:40;max-width:420px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--brand);color:var(--bg);border-radius:10px;padding:10px 10px 10px 16px}#nv[hidden]{display:none}#nv button{font:inherit;font-weight:700;border:0;border-radius:8px;background:var(--bg);color:var(--brand);padding:8px 16px;min-height:42px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -72,8 +74,10 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);co
 <button role="tab" data-t="spec">分科變動</button><button role="tab" data-t="chap">章節全文</button><button role="tab" data-t="diff">版本差異</button><button role="tab" data-t="app">附表</button></div></nav>
 <main class="w" id="m"></main>
 <footer><div class="w">條文取自<a id="src" href="https://www.nhi.gov.tw/ch/cp-7593-ad2a9-3397-1.html">衛生福利部中央健康保險署</a>。本站為非官方整理，分科由關鍵字自動歸類，可能漏列或多列；申報與處方請以健保署公告原文為準。</div></footer>
+<div id="nv" role="status" hidden><span>網站有新內容</span><button>更新</button></div>
 <dialog id="how" aria-labelledby="howt"><h2 id="howt">加到主畫面</h2><div id="howb"></div><form method="dialog"><button class="btn">知道了</button></form></dialog>
 <script>
+const BUILD=document.querySelector('meta[name=build]').content;
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const CN=['通則','第一節','第二節','第三節','第四節','第五節','第六節','第七節','第八節','第九節','第十節','第十一節','第十二節','第十三節','第十四節','第十五節'];
 let M,C=[],H=[],A=[],ch={},S={t:'spec',spec:'',per:'6',kind:'',q:'',c:null,open:''};
@@ -155,13 +159,25 @@ function app(){const f=()=>{const q=S.q.toLowerCase(),a=A.filter(x=>(x.label+x.t
  $('#q').oninput=e=>{S.q=e.target.value.trim();f()};f()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{S.t=b.dataset.t;S.open='';S.q='';history.replaceState(0,'','#t='+S.t);draw()});
 addEventListener('hashchange',hash);
+// 主畫面版會留住舊頁面：開啟或切回時向伺服器確認版本，不同就換新
+if(BUILD!=='dev'){let last=0,busy=false;
+ const mem=(k,v)=>{try{return v===undefined?sessionStorage.getItem(k):sessionStorage.setItem(k,v)}catch{return null}};
+ const check=async first=>{if(busy||Date.now()-last<3e4)return;busy=true;last=Date.now();
+  try{const r=await fetch(location.pathname+location.search,{cache:'reload'});if(!r.ok)return;
+   const b=((await r.text()).match(/<meta name="build" content="(\w+)"/)||[])[1];if(!b||b===BUILD)return;
+   const go=()=>{mem('nv',b);location.reload()},using=document.querySelector('#pv:not([hidden]),.ctx:not([hidden]),dialog[open],details[open]')||S.q;
+   if(mem('nv')!==b&&(first||!using))return go();
+   $('#nv').hidden=false;$('#nv button').onclick=()=>{const u=new URL(location.href);if(mem('nv')===b){u.searchParams.set('b',b);location.replace(u)}else go()}
+  }catch{}finally{busy=false}};
+ check(true);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check(false)});addEventListener('pageshow',e=>{if(e.persisted)check(false)})}
 {let ask=null;const b=$('#add'),ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),mob=ios||/Android/.test(ua);
  const inst=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
  if(mob&&!inst)b.hidden=false;
  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;b.hidden=false});
  addEventListener('appinstalled',()=>{b.hidden=true;ask=null});
  document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||!(mob||inst)||e.ctrlKey||e.metaKey)return;const u=new URL(a.href);if(u.origin!==location.origin)return;
-  if(/\.pdf$/i.test(u.pathname)){e.preventDefault();import('./viewer.js').then(v=>v.open(u.pathname+u.search,+(u.hash.match(/page=(\d+)/)||[0,1])[1],a.textContent)).catch(()=>location.assign(a.href))}
+  if(/\.pdf$/i.test(u.pathname)){e.preventDefault();import('./viewer.js?b='+BUILD).then(v=>v.open(u.pathname+u.search,+(u.hash.match(/page=(\d+)/)||[0,1])[1],a.textContent)).catch(()=>location.assign(a.href))}
   else if(inst&&/\.odt$/i.test(u.pathname)&&M){const c=M.chapters.find(c=>c.file&&u.pathname.endsWith(c.file.split('?')[0]));if(c&&c.url){e.preventDefault();open(c.url,'_blank','noopener')}}});
  b.onclick=async()=>{if(ask){const e=ask;ask=null;e.prompt();await e.userChoice;return}
   const app=/Line\/|FBAN|FBAV|Instagram/i.test(ua);

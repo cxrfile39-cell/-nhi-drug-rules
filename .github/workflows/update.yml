@@ -42,6 +42,8 @@ jobs:
             git pull --rebase
             git push
           fi
+      - name: 標上版本，讓已開啟的頁面知道有更新
+        run: sed -i "s/name=\"build\" content=\"dev\"/name=\"build\" content=\"${GITHUB_SHA::8}r${GITHUB_RUN_ID}\"/" site/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
