@@ -58,7 +58,7 @@ summary{cursor:pointer}details.r[open] summary{margin-bottom:8px}
 .cols>*{min-width:0}.tocsel{display:none}
 @media(max-width:760px){.cols{display:block}.toc{display:none}.tocsel{display:block;width:100%;margin-bottom:12px}}
 a{color:var(--brand)}footer{border-top:1px solid var(--line);color:var(--mute);font-size:.88rem;padding:18px 0 40px}
-.tt{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}#add{flex:none;font-size:.9rem;padding:6px 12px;min-height:38px;color:var(--brand)}#add[hidden]{display:none}
+.ha{display:flex;gap:8px}.tt h1{flex:1 1 236px}#share{font-size:.9rem;padding:6px 12px;min-height:38px;color:var(--brand)}.tt{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}#add{flex:none;font-size:.9rem;padding:6px 12px;min-height:38px;color:var(--brand)}#add[hidden]{display:none}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);max-width:380px;width:calc(100% - 36px);padding:20px 22px}dialog::backdrop{background:rgba(0,0,0,.45)}dialog h2{margin:0 0 6px}dialog ol{margin:0 0 10px;padding-left:1.4em}dialog form{text-align:right}
 @media(display-mode:standalone){#add{display:none}}
 .pvopen,.pvopen body{overflow:hidden}#pv{position:fixed;inset:0;z-index:50;background:#50585a;display:flex;flex-direction:column}#pv[hidden]{display:none}
@@ -69,12 +69,13 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);co
 </style>
 </head>
 <body>
-<header><div class="w"><div class="tt"><h1>健保藥品給付規定 每日追蹤</h1><button class="btn" id="add" hidden>加到主畫面</button></div><p class="st" id="st">載入中…</p><div id="warn"></div><div id="up"></div></div></header>
+<header><div class="w"><div class="tt"><h1>健保藥品給付規定 每日追蹤</h1><div class="ha"><button class="btn" id="share">分享</button><button class="btn" id="add" hidden>加到主畫面</button></div></div><p class="st" id="st">載入中…</p><div id="warn"></div><div id="up"></div></div></header>
 <nav><div class="w" role="tablist">
 <button role="tab" data-t="spec">分科變動</button><button role="tab" data-t="chap">章節全文</button><button role="tab" data-t="diff">版本差異</button><button role="tab" data-t="app">附表</button></div></nav>
 <main class="w" id="m"></main>
 <footer><div class="w">條文取自<a id="src" href="https://www.nhi.gov.tw/ch/cp-7593-ad2a9-3397-1.html">衛生福利部中央健康保險署</a>。本站為非官方整理，分科由關鍵字自動歸類，可能漏列或多列；申報與處方請以健保署公告原文為準。</div></footer>
 <div id="nv" role="status" hidden><span>網站有新內容</span><button>更新</button></div>
+<dialog id="lk" aria-labelledby="lkt"><h2 id="lkt">複製這個網址</h2><p><input id="lku" readonly aria-label="網址" style="width:100%"></p><form method="dialog"><button class="btn">關閉</button></form></dialog>
 <dialog id="how" aria-labelledby="howt"><h2 id="howt">加到主畫面</h2><div id="howb"></div><form method="dialog"><button class="btn">知道了</button></form></dialog>
 <script>
 const BUILD=document.querySelector('meta[name=build]').content;
@@ -118,7 +119,7 @@ function list(){const p=pool(),n={};p.forEach(x=>x.spec.forEach(s=>n[s]=(n[s]||0
  shown=S.spec?p.filter(x=>x.spec.includes(S.spec)):p;
  const g=Map.groupBy?Map.groupBy(shown,x=>x.date):shown.reduce((m,x)=>(m.has(x.date)||m.set(x.date,[]),m.get(x.date).push(x),m),new Map);
  $('#out').innerHTML=shown.length?[...g].map(([d,a])=>`<h2>${sd(d)} 生效${d>today?' <span class="k kf">尚未生效</span>':''}</h2><p class="st">${cnt(a)}</p>`+a.map(x=>
- `<article class="it"><div class="hd"><span class="k k${x.kind}">${x.kind}</span>${link(x)}</div><div class="ex">${x.excerpt.length?x.excerpt.map(l=>`<p>${hl(l,S.q)}</p>`).join('')+(x.more?`<p class="dt">另有 ${x.more} 段，見全文</p>`:''):`<p class="dt">${x.kind==='刪除'?'本條已刪除。':'官方只在標題註記日期，未標明是哪一段；請按「看前後文」對照。'}</p>`}</div><div class="src"><button class="cx" data-i="${shown.indexOf(x)}" aria-expanded="false">看前後文</button>${ref(x.ch,x.page)}</div><div class="ctx" hidden></div><div class="sp">${x.spec.join('、')}</div></article>`).join('')).join(''):'<p class="empty">這個範圍沒有變動。可以放寬期間或改選其他科別。</p>';document.querySelectorAll('.src .cx').forEach(b=>b.onclick=()=>ctx(b))}
+ `<article class="it"><div class="hd"><span class="k k${x.kind}">${x.kind}</span>${link(x)}</div><div class="ex">${x.excerpt.length?x.excerpt.map(l=>`<p>${hl(l,S.q)}</p>`).join('')+(x.more?`<p class="dt">另有 ${x.more} 段，見全文</p>`:''):`<p class="dt">${x.kind==='刪除'?'本條已刪除。':'官方只在標題註記日期，未標明是哪一段；請按「看前後文」對照。'}</p>`}</div><div class="src"><button class="cx" data-i="${shown.indexOf(x)}" aria-expanded="false">看前後文</button><button class="cx" data-share="${x.id}">分享本條</button>${ref(x.ch,x.page)}</div><div class="ctx" hidden></div><div class="sp">${x.spec.join('、')}</div></article>`).join('')).join(''):'<p class="empty">這個範圍沒有變動。可以放寬期間或改選其他科別。</p>';document.querySelectorAll('.src .cx[data-i]').forEach(b=>b.onclick=()=>ctx(b))}
 const ref=(c,pg,t)=>{const m=M.chapters.find(x=>x.ch===c),pdf=m&&/\.pdf/.test(m.file);return m&&m.file?`<a href="${E(m.file)}${pdf&&pg?'#page='+pg:''}" target="_blank" rel="noopener">${t||'來源檔案'}：${c?CN[c]:'通則'} ${pdf?'PDF'+(pg?' 第 '+pg+' 頁':''):'ODT'}</a>`:''};
 async function ctx(b,all){const box=b.closest('article').querySelector('.ctx');
  if(!all&&!box.hidden){box.hidden=true;b.textContent='看前後文';b.setAttribute('aria-expanded','false');return}
@@ -147,7 +148,7 @@ async function chap(){if(S.c==null)S.c=M.chapters[0].ch;
  if(q)rs=rs.filter(r=>(r.head+r.lines.join('\n')).toLowerCase().includes(q));
  const c=M.chapters.find(x=>x.ch===S.c),max=200;
  $('#out').innerHTML=(q?`<p class="st">「${E(S.q)}」共 ${rs.length} 條符合${rs.length>max?`，先列前 ${max} 條`:''}</p>`:`<h2 style="margin-top:0">${lab(c)}</h2><p class="st">${`<span class="lk">${[c.file?[c.file,'本站 '+(/\.pdf/.test(c.file)?'PDF':'ODT')]:0,c.url?[c.url,'健保署 ODT']:0,[M.page,'健保署頁面']].filter(Boolean).map(([u,t])=>`<a href="${E(u)}" target="_blank" rel="noopener">${t}</a>`).join('')}</span>`}</p>`)+
- rs.slice(0,max).map(r=>`<details class="it r" id="r${r.id}" ${r.id===S.open||(q&&rs.length<=8)?'open':''}><summary><span class="no">${rid(r.ch,r.id)}</span> <b>${hl(r.title,S.q)}</b> ${r.latest?`<span class="dt">最近 ${sd(r.latest)}</span>`:''}</summary><p class="dt">${hl(r.head,S.q)}</p>${r.lines.map(l=>`<p>${hl(l,S.q)}</p>`).join('')}<div class="src"><a href="#r=${r.id}">本條連結</a>${ref(r.ch,r.pg[0])}</div></details>`).join('');
+ rs.slice(0,max).map(r=>`<details class="it r" id="r${r.id}" ${r.id===S.open||(q&&rs.length<=8)?'open':''}><summary><span class="no">${rid(r.ch,r.id)}</span> <b>${hl(r.title,S.q)}</b> ${r.latest?`<span class="dt">最近 ${sd(r.latest)}</span>`:''}</summary><p class="dt">${hl(r.head,S.q)}</p>${r.lines.map(l=>`<p>${hl(l,S.q)}</p>`).join('')}<div class="src"><button class="cx" data-share="${r.id}">分享本條</button>${ref(r.ch,r.pg[0])}</div></details>`).join('');
  if(S.open)document.getElementById('r'+S.open)?.scrollIntoView()}
 function diff(){const n=H.length;
  $('#m').innerHTML=`<div class="bar"><select id="sp" aria-label="科別"><option value="">全部科別</option>${M.specialties.map(s=>`<option ${s===S.spec?'selected':''}>${s}</option>`).join('')}</select></div><div id="out"></div>`;
@@ -159,6 +160,12 @@ function app(){const f=()=>{const q=S.q.toLowerCase(),a=A.filter(x=>(x.label+x.t
  $('#q').oninput=e=>{S.q=e.target.value.trim();f()};f()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{S.t=b.dataset.t;S.open='';S.q='';history.replaceState(0,'','#t='+S.t);draw()});
 addEventListener('hashchange',hash);
+const viewURL=id=>location.origin+location.pathname.replace(/index\.html$/,'')+(id?'#r='+id:S.t==='spec'?(S.spec?'#s='+encodeURIComponent(S.spec):''):S.t==='chap'?(S.open?'#r='+S.open:'#t=chap&c='+(S.c??0)):'#t='+S.t);
+async function share(b,id){const url=viewURL(id),t=b.textContent;
+ if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:document.title,url});return}catch(e){if(e.name==='AbortError')return}}
+ try{await navigator.clipboard.writeText(url);b.textContent='已複製網址';setTimeout(()=>b.textContent=t,1800)}catch{$('#lku').value=url;$('#lk').showModal();$('#lku').select()}}
+$('#share').onclick=e=>share(e.currentTarget);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-share]');if(b)share(b,b.dataset.share)});
 // 主畫面版會留住舊頁面：開啟或切回時向伺服器確認版本，不同就換新
 if(BUILD!=='dev'){let last=0,busy=false;
  const mem=(k,v)=>{try{return v===undefined?sessionStorage.getItem(k):sessionStorage.setItem(k,v)}catch{return null}};
