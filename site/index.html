@@ -65,11 +65,13 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);co
 .pvb{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--card);border-bottom:1px solid var(--line)}.pvb button{font:inherit;min-height:42px;min-width:42px;padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer;white-space:nowrap}#pvs[hidden]{display:none}
 #pvx{background:var(--brand)!important;color:var(--bg)!important;font-weight:700}#pvn{flex:1;text-align:center;font-size:.88rem;color:var(--mute);white-space:nowrap}
 #pvp{flex:1;overflow:auto;position:relative;padding:6px;-webkit-overflow-scrolling:touch}.pvg{background:#fff;margin:0 auto 8px}.pvg canvas{display:block;width:100%;height:100%}.pve{color:#fff;text-align:center;padding:40px 20px}
+#gc{margin-top:2px;font-variant-numeric:tabular-nums}
 #nv{position:fixed;left:18px;right:18px;bottom:18px;z-index:40;max-width:420px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--brand);color:var(--bg);border-radius:10px;padding:10px 10px 10px 16px}#nv[hidden]{display:none}#nv button{font:inherit;font-weight:700;border:0;border-radius:8px;background:var(--bg);color:var(--brand);padding:8px 16px;min-height:42px;cursor:pointer}
 </style>
+<script data-goatcounter="https://cxrfile2.goatcounter.com/count" data-goatcounter-settings='{"allow_frame":true,"path":"/-nhi-drug-rules/"}' async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
-<header><div class="w"><div class="tt"><h1>健保藥品給付規定 每日追蹤</h1><div class="ha"><button class="btn" id="share">分享</button><button class="btn" id="add" hidden>加到主畫面</button></div></div><p class="st" id="st">載入中…</p><div id="warn"></div><div id="up"></div></div></header>
+<header><div class="w"><div class="tt"><h1>健保藥品給付規定 每日追蹤</h1><div class="ha"><button class="btn" id="share">分享</button><button class="btn" id="add" hidden>加到主畫面</button></div></div><p class="st" id="st">載入中…</p><p class="st" id="gc" hidden></p><div id="warn"></div><div id="up"></div></div></header>
 <nav><div class="w" role="tablist">
 <button role="tab" data-t="spec">分科變動</button><button role="tab" data-t="chap">章節全文</button><button role="tab" data-t="diff">版本差異</button><button role="tab" data-t="app">附表</button></div></nav>
 <main class="w" id="m"></main>
@@ -160,6 +162,10 @@ function app(){const f=()=>{const q=S.q.toLowerCase(),a=A.filter(x=>(x.label+x.t
  $('#q').oninput=e=>{S.q=e.target.value.trim();f()};f()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{S.t=b.dataset.t;S.open='';S.q='';history.replaceState(0,'','#t='+S.t);draw()});
 addEventListener('hashchange',hash);
+// 瀏覽人次：GoatCounter，只算本站路徑；今日以台北日期起算，讀不到就不顯示
+{const u='https://cxrfile2.goatcounter.com/counter/'+encodeURIComponent('/-nhi-drug-rules/')+'.json',day=new Date(Date.now()+288e5).toISOString().slice(0,10);
+ const n=q=>fetch(u+q).then(r=>r.status===404?'0':r.ok?r.json().then(j=>String(j.count).trim()):null).catch(()=>null);
+ Promise.all([n('?start='+day),n('')]).then(([d,t])=>{const a=[];if(d!==null)a.push('今日本頁瀏覽人次 '+d);if(t!==null)a.push('總人次 '+t);if(a.length){$('#gc').textContent=a.join(' · ');$('#gc').hidden=false}})}
 const viewURL=id=>location.origin+location.pathname.replace(/index\.html$/,'')+(id?'#r='+id:S.t==='spec'?(S.spec?'#s='+encodeURIComponent(S.spec):''):S.t==='chap'?(S.open?'#r='+S.open:'#t=chap&c='+(S.c??0)):'#t='+S.t);
 async function share(b,id){const url=viewURL(id),t=b.textContent;
  if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:document.title,url});return}catch(e){if(e.name==='AbortError')return}}
